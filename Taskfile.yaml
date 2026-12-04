@@ -51,6 +51,14 @@ tasks:
     cmds:
       - go run ./cmd/goilerplate {{.CLI_ARGS}}
 
+  run:server:
+    cmds:
+      - go run ./cmd/goilerplate serve {{.CLI_ARGS}}
+
+  run:worker:
+    cmds:
+      - go run ./cmd/goilerplate worker {{.CLI_ARGS}}
+
   run:docker:
     deps: [build:docker]
     cmds:
