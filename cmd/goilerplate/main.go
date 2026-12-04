@@ -108,29 +108,18 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 }
 
 func runWorker(ctx context.Context, cmd *cli.Command) error {
-	config := worker.Config{
-		PollingPeriod: cmd.Duration("period"),
-	}
+	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
-	w, err := worker.NewWorker(config)
+	w, err := worker.NewWorker(
+		worker.Config{
+			PollingPeriod: cmd.Duration("period"),
+		},
+	)
 	if err != nil {
 		return err
 	}
 
-	// Register signal to stop worker
-	signalChan := make(chan os.Signal, 1)
-	signal.Notify(signalChan, os.Interrupt, syscall.SIGTERM)
-	defer signal.Stop(signalChan)
-	go func() {
-		<-signalChan
-		w.Stop()
-	}()
-
-	// Create cancellable context
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	// Print worker result and error channels
 	go func() {
 		for result := range w.Results() {
 			fmt.Printf("Current Time: %v\n", result)
@@ -142,22 +131,13 @@ func runWorker(ctx context.Context, cmd *cli.Command) error {
 		}
 	}()
 
-	// Run worker (in a goroutine)
-	workerErrChan := make(chan error, 1)
-	go func() {
-		workerErrChan <- w.Start(ctx)
-	}()
-
-	// Wait for worker to stop
-	w.WaitUntilStopped()
-
-	workerErr := <-workerErrChan
-	if errors.Is(workerErr, context.Canceled) {
+	err = w.Start(ctx)
+	if errors.Is(err, context.Canceled) {
 		// Stopped cleanly via signal
 		return nil
 	}
 
-	return workerErr
+	return err
 }
 
 func main() {
