@@ -30,3 +30,14 @@ func TestUnknownRoute(t *testing.T) {
 
 	require.Equal(t, http.StatusNotFound, recorder.Code)
 }
+
+func TestFrontend(t *testing.T) {
+	router, err := newRouter()
+	require.NoError(t, err)
+
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/", http.NoBody)
+	router.ServeHTTP(recorder, request)
+
+	require.Equal(t, http.StatusOK, recorder.Code)
+}

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/ahobsonsayers/goilerplate/frontend"
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/go-chi/chi/v5"
@@ -73,6 +74,11 @@ func newRouter() (http.Handler, error) {
 	router := chi.NewRouter()
 	router.Use(createLoggerMiddleware())
 	router.Mount("/api", apiHandler)
+
+	// Add FE
+	frontendFs := frontend.DistFS()
+	frontendHandler := http.FileServer(http.FS(frontendFs))
+	router.Handle("/*", frontendHandler)
 
 	return router, nil
 }
