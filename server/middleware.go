@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"net/http"
 
@@ -13,32 +12,27 @@ import (
 	oapimiddleware "github.com/oapi-codegen/nethttp-middleware"
 )
 
-func createLoggerMiddleware() func(http.Handler) http.Handler {
-	logger := httplog.NewLogger(
-		"goilerplate",
-		httplog.Options{
-			LogLevel:       slog.LevelDebug,
-			RequestHeaders: true,
-			Concise:        true,
-		},
+func Logger(name string) func(http.Handler) http.Handler {
+	// This middleware includes the recover middleware.
+	return httplog.RequestLogger(
+		httplog.NewLogger(
+			name,
+			httplog.Options{
+				LogLevel:       slog.LevelDebug,
+				RequestHeaders: true,
+				Concise:        true,
+			},
+		),
 	)
-
-	// This middleware includes the recover middleware
-	return httplog.RequestLogger(logger)
 }
 
-func createOapiValidationMiddleware() (func(http.Handler) http.Handler, error) {
-	spec, err := GetSpec()
-	if err != nil {
-		return nil, fmt.Errorf("failed to load openapi spec: %w", err)
-	}
-
-	// Set server endpoint to the route so request validation matches the mount path.
+func OpenAPIValidation(urlPrefix string, openapiSpec *openapi3.T) func(http.Handler) http.Handler {
+	// Set server URL to the prefix so request validation matches the mount path.
 	// See: https://github.com/oapi-codegen/oapi-codegen/issues/1123
-	spec.Servers = openapi3.Servers{{URL: "/api"}}
+	openapiSpec.Servers = openapi3.Servers{{URL: urlPrefix}}
 
 	return oapimiddleware.OapiRequestValidatorWithOptions(
-		spec,
+		openapiSpec,
 		&oapimiddleware.Options{
 			SilenceServersWarning: true,
 			Options: openapi3filter.Options{
@@ -47,5 +41,5 @@ func createOapiValidationMiddleware() (func(http.Handler) http.Handler, error) {
 				},
 			},
 		},
-	), nil
+	)
 }

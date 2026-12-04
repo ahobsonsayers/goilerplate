@@ -72,18 +72,20 @@ func Start(ctx context.Context, config Config) error {
 }
 
 func newRouter() (http.Handler, error) {
-	openapiValidationMiddleware, err := createOapiValidationMiddleware()
+	spec, err := GetSpec()
 	if err != nil {
-		return nil, fmt.Errorf("failed to create openapi validation middleware: %w", err)
+		return nil, fmt.Errorf("failed to load openapi spec: %w", err)
 	}
 
+	validationMiddleware := OpenAPIValidation("/api", spec)
+
 	apiRouter := chi.NewRouter()
-	apiRouter.Use(openapiValidationMiddleware)
+	apiRouter.Use(validationMiddleware)
 	apiServer := NewServer()
 	apiHandler := HandlerFromMux(apiServer, apiRouter)
 
 	router := chi.NewRouter()
-	router.Use(createLoggerMiddleware())
+	router.Use(Logger("goilerplate"))
 	router.Mount("/api", apiHandler)
 
 	frontendFs := frontend.DistFS()
