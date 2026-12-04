@@ -54,4 +54,4 @@ Boilerplate for starting Go projects. One module (`github.com/ahobsonsayers/goil
 
 - New projects rename `goilerplate` throughout; the README First steps use `git grep` + `sed`.
 - Downstream repos pull updates by squash merging a `boilerplate` remote with `--allow-unrelated-histories` (README "Update a project with the latest boilerplate changes"). Taking the boilerplate `go.mod` wholesale loses project dependencies — merge it instead.
-- `docs/`, `scratch/` and `bin/` are gitignored, so specs and plans written to `docs/superpowers/` are not tracked.
+- `docs/superpowers/`, `scratch/` and `bin/` are gitignored, so specs and plans written to `docs/superpowers/` are not tracked.

@@ -1,7 +1,7 @@
-# -----------------------------------------------------------------
+# ------------------------------------------------------------
 # Go gitignore
 # https://github.com/github/gitignore/blob/main/Go.gitignore
-# -----------------------------------------------------------------
+# ------------------------------------------------------------
 
 # Binaries for programs and plugins
 *.exe
@@ -27,15 +27,15 @@ vendor/
 # -------------------
 
 # Ignore certain directories
-build/
 bin/
+build/
+docs/superpowers
 scratch/
-docs/
 
 # Ignore certain files
-*.DS_Store
 .~lock*
 .env
 .secrets
+*.DS_Store
 *.secrets
 scratch*
