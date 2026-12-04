@@ -43,10 +43,6 @@ tasks:
     cmds:
       - go build -v -o ./bin/goilerplate ./cmd/goilerplate
 
-  build:docker:
-    cmds:
-      - docker build . --tag goilerplate
-
   run:
     cmds:
       - go run ./cmd/goilerplate {{.CLI_ARGS}}
@@ -59,8 +55,12 @@ tasks:
     cmds:
       - go run ./cmd/goilerplate worker {{.CLI_ARGS}}
 
-  run:docker:
-    deps: [build:docker]
+  docker:build:
+    cmds:
+      - docker build . --tag goilerplate
+
+  docker:run:
+    deps: [docker:build]
     cmds:
       - |
         docker run --rm \
