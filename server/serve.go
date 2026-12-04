@@ -12,17 +12,33 @@ import (
 )
 
 const (
+	DefaultPort = 8080
+
 	readHeaderTimeout = 5 * time.Second
 	shutdownTimeout   = 5 * time.Second
 )
 
-func Start(ctx context.Context, port int) error {
+type Config struct {
+	Port int
+}
+
+func (c Config) withDefaults() Config {
+	if c.Port == 0 {
+		c.Port = DefaultPort
+	}
+
+	return c
+}
+
+func Start(ctx context.Context, config Config) error {
+	config = config.withDefaults()
+
 	router, err := newRouter()
 	if err != nil {
 		return fmt.Errorf("failed to create router: %w", err)
 	}
 
-	address := fmt.Sprintf(":%d", port)
+	address := fmt.Sprintf(":%d", config.Port)
 	httpServer := &http.Server{
 		Addr:              address,
 		Handler:           router,
