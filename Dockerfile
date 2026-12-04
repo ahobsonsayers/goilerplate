@@ -4,17 +4,17 @@ FROM oven/bun:1.4.2 AS frontend
 
 WORKDIR /app
 
-COPY frontend/package.json frontend/bun.lock ./
+COPY ./frontend/package.json ./frontend/bun.lock ./
 RUN bun install --frozen-lockfile
 
-COPY frontend/ ./
+COPY ./frontend/ ./
 RUN bunx tsc && bunx vp build
 
 FROM golang:1.27 AS builder
 
 WORKDIR /app
 
-COPY go.mod go.sum ./
+COPY ./go.mod ./go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod \
     go mod download
 

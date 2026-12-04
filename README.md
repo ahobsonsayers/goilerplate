@@ -6,7 +6,7 @@ Linting configuration can also be [found in the gist here](https://gist.github.c
 
 ## Requirements
 
-- Go 1.27.2+ (the pinned version is in [go.mod](go.mod))
+- Go 1.27.2+ (the pinned version is in [go.mod](./go.mod))
 - [Task](https://taskfile.dev/installation/) for the `task` commands
 - [Bun](https://bun.sh/) for the frontend tasks
 - Docker, only for the container tasks
@@ -64,11 +64,11 @@ docker compose up  # or use compose.yaml
 ```
 
 CI runs lint and tests on pull requests, pushes an image from `main`, and cuts a
-release with the Release workflow (see [.github/workflows](.github/workflows)).
+release with the Release workflow (see [.github/workflows](./.github/workflows)).
 
 ## API server
 
-The `server` package ([server/serve.go](server/serve.go)) starts a chi router with request-time OpenAPI validation. Routes are generated from [schema/openapi.yaml](schema/openapi.yaml) by oapi-codegen (config in [oapi.config.yaml](oapi.config.yaml)).
+The `server` package ([server/serve.go](./server/serve.go)) starts a chi router with request-time OpenAPI validation. Routes are generated from [schema/openapi.yaml](./schema/openapi.yaml) by oapi-codegen (config in [oapi.config.yaml](./oapi.config.yaml)).
 
 ```bash
 task generate
@@ -78,13 +78,13 @@ curl localhost:8080/api/health
 
 The router mounts the generated handler under `/api`, so a schema path of `/health` is served at `/api/health`.
 
-To add an endpoint, add the path to the schema, run `task generate`, then implement the method on `Server` in [server/server.go](server/server.go). Do not edit `server/server.gen.go`.
+To add an endpoint, add the path to the schema, run `task generate`, then implement the method on `Server` in [server/server.go](./server/server.go). Do not edit `server/server.gen.go`.
 
-If your project does not need a server, delete `server/`, `schema/` and `oapi.config.yaml`, then remove the `serve` command in [cmd/goilerplate/main.go](cmd/goilerplate/main.go), the `generate` task in [Taskfile.yaml](Taskfile.yaml) and the `server` dependencies from `go.mod`.
+If your project does not need a server, delete `server/`, `schema/` and `oapi.config.yaml`, then remove the `serve` command in [cmd/goilerplate/main.go](./cmd/goilerplate/main.go), the `generate` task in [Taskfile.yaml](./Taskfile.yaml) and the `server` dependencies from `go.mod`.
 
 ### Frontend
 
-The `frontend` package ([frontend/embed.go](frontend/embed.go)) embeds the built React app and serves it at `/`; the API stays under `/api`. It uses React, Tailwind and shadcn components, with Vite+ (Vite, Oxlint, Oxfmt, TypeScript) as the toolchain.
+The `frontend` package ([frontend/embed.go](./frontend/embed.go)) embeds the built React app and serves it at `/`; the API stays under `/api`. It uses React, Tailwind and shadcn components, with Vite+ (Vite, Oxlint, Oxfmt, TypeScript) as the toolchain.
 
 ```bash
 task install      # go mod download
@@ -101,11 +101,11 @@ task run:server
 task fe:dev       # http://localhost:5173
 ```
 
-If your project does not need a frontend, delete `frontend/`, then in [server/serve.go](server/serve.go) remove the `frontend` import and the `http.FileServer` block in `newRouter`, and delete `TestFrontend` in [server/server_test.go](server/server_test.go). Then remove the `fe` include and the `fe:build` dependency on the `build` task in [Taskfile.yaml](Taskfile.yaml), the `frontend` stage and `COPY --from=frontend /app/dist` line in [Dockerfile](Dockerfile), and the `frontend` job in [.github/workflows/lint-test.yaml](.github/workflows/lint-test.yaml).
+If your project does not need a frontend, delete `frontend/`, then in [server/serve.go](./server/serve.go) remove the `frontend` import and the `http.FileServer` block in `newRouter`, and delete `TestFrontend` in [server/server_test.go](./server/server_test.go). Then remove the `fe` include and the `fe:build` dependency on the `build` task in [Taskfile.yaml](./Taskfile.yaml), the `frontend` stage and `COPY --from=frontend /app/dist` line in [Dockerfile](./Dockerfile), and the `frontend` job in [.github/workflows/lint-test.yaml](./.github/workflows/lint-test.yaml).
 
 ## Example worker
 
-The `worker` package ([worker/worker.go](worker/worker.go)) contains an example of a worker that runs in a goroutine, with proper synchronisation. Run it with:
+The `worker` package ([worker/worker.go](./worker/worker.go)) contains an example of a worker that runs in a goroutine, with proper synchronisation. Run it with:
 
 ```bash
 task run:worker -- --period 200ms
@@ -113,4 +113,4 @@ task run:worker -- --period 200ms
 
 Replace `(*Worker).Process` in `worker/worker.go` with the work your project needs.
 
-If your project does not need a worker, delete `worker/` and the `work` command in [cmd/goilerplate/main.go](cmd/goilerplate/main.go).
+If your project does not need a worker, delete `worker/` and the `work` command in [cmd/goilerplate/main.go](./cmd/goilerplate/main.go).
