@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -38,9 +39,12 @@ export default function App() {
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
       <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>goilerplate</CardTitle>
-          <CardDescription>Chi API with a React frontend, built by Vite+.</CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between">
+          <div>
+            <CardTitle>goilerplate</CardTitle>
+            <CardDescription>Chi API with a React frontend, built by Vite+.</CardDescription>
+          </div>
+          <ThemeToggle />
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex items-center gap-2 text-sm" aria-live="polite">
