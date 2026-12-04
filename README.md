@@ -16,7 +16,7 @@ The `server` package ([server/serve.go](server/serve.go)) starts a chi router wi
 
 ```bash
 task generate
-task run -- serve --port 8080
+task run:server
 curl localhost:8080/api/health
 ```
 
@@ -24,12 +24,33 @@ To add an endpoint, add the path to the schema, run `task generate`, then implem
 
 If your project does not need a server, delete `server/`, `schema/` and `oapi.config.yaml`, then remove the `serve` command in [cmd/goilerplate/main.go](cmd/goilerplate/main.go), the `generate` task in [Taskfile.yaml](Taskfile.yaml) and the `server` dependencies from `go.mod`.
 
+## Frontend
+
+The `frontend` package ([frontend/embed.go](frontend/embed.go)) embeds the built React app and serves it at `/`; the API stays under `/api`. It uses React, Tailwind and shadcn components, with Vite+ (Vite, Oxlint, Oxfmt, TypeScript) as the toolchain.
+
+```bash
+task install      # go mod download
+task fe:install   # bun install
+task build        # builds the frontend (fe:build), then the binary
+```
+
+`task build` runs `fe:build` first, so the binary always embeds the current `frontend/dist`. The other root tasks are Go only; `task fe:lint` (format, lint and type check) and `task fe:format` cover the frontend.
+
+For development, run the API and the Vite dev server separately. Vite proxies `/api` to `localhost:8080`.
+
+```bash
+task run:server
+task fe:dev       # http://localhost:5173
+```
+
+If your project does not need a frontend, delete `frontend/`, then in [server/serve.go](server/serve.go) remove the `frontend` import and the `http.FileServer` block in `newRouter`, and delete `TestFrontend` in [server/server_test.go](server/server_test.go). Then remove the `fe` include in [Taskfile.yaml](Taskfile.yaml), the `frontend` stage and `COPY --from=frontend /app/dist` line in [Dockerfile](Dockerfile), and the `frontend` job in [.github/workflows/lint-test.yaml](.github/workflows/lint-test.yaml).
+
 ## Example worker
 
 The `worker` package ([worker/worker.go](worker/worker.go)) contains an example of a worker that runs in a goroutine, with proper synchronisation. Run it with:
 
 ```bash
-go run ./cmd/goilerplate worker --period 200ms
+task run:worker -- --period 200ms
 ```
 
 Replace `(*Worker).Run` in `worker/worker.go` with the work your project needs.

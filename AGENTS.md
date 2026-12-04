@@ -1,31 +1,57 @@
 # AGENTS.md
 
-Boilerplate repo for new Go projects. Single module: `cmd/goilerplate` (cli), `worker` (example worker - delete if the project does not need one) and `server` (chi + oapi-codegen API).
+Boilerplate for starting Go projects. One module (`github.com/ahobsonsayers/goilerplate`) with four packages: `cmd/goilerplate` (urfave/cli/v3 cli), `server` (chi + oapi-codegen API), `frontend` (React app embedded into the binary), `worker` (deletable example). Each of `frontend/`, `worker/` and `server/` can be removed; the README has the exact deletion steps.
 
 ## Commands
 
-- Lint (also fixes): `task lint` — runs `golangci-lint v2` via `go tool`; config in `.golangci.yaml`
-- Format: `task format` — gofumpt via `go tool`
-- Test: `task test` — `go test ./...`
-- Generate: `task generate` — runs oapi-codegen from the repo root and regenerates `server/server.gen.go` from `schema/openapi.yaml` (config: `oapi.config.yaml`). Do not edit the generated file; call `GetSpec()` rather than deprecated `GetSwagger()`.
-- Build: `task build`; Docker: `task build:docker`; verify image user: `docker inspect --format '{{.Config.User}}'` (must be 65532 — distroless nonroot, keep it non-root)
-- Run the cli with args: `task run -- greet` (or `go run ./cmd/goilerplate ...`)
+- `task install` — `go mod download`. The frontend installs separately with `task fe:install` (`bun install`); no task installs for you.
+- `task format` — gofumpt. The frontend formats separately with `task fe:format` (`bunx vp fmt`).
+- `task lint` — golangci-lint `--fix`. The frontend lints separately with `task fe:lint` (`bunx vp check --fix`).
+- `task lint:ci` — golangci-lint without fixes, and the frontend's `task fe:lint:ci` (`bunx vp check`) does the same. CI runs these, so unformatted or unlinted code fails there instead of being rewritten.
+- `task test` — `go test ./...`; one test: `go test ./server -run TestHealth`; `task test:clean` clears the test cache first.
+- `task generate` (alias `gen`) — regenerates `server/server.gen.go`.
+- `task build` — writes `./bin/goilerplate`. The binary embeds `frontend/dist`, so run `task fe:build` first if you want the frontend in it.
+- `task run -- greet`, `task run:server`, `task run:worker -- --period 200ms`, `task build:docker`, `task run:docker`.
+- `task fe:dev` — Vite on :5173, proxying `/api` to :8080; run `task run:server` alongside it.
+
+## API server
+
+- Routes mount under `/api`, so the schema path `/health` is `GET /api/health`. `server/serve.go` also sets `spec.Servers` to `/api` before request validation (oapi-codegen issue 1123); validation rejects every request without it.
+- Adding an endpoint: edit `schema/openapi.yaml` → `task generate` → implement the method on `Server` in `server/server.go`. It is a strict server, so every generated operation must be implemented.
+- Never edit `server/server.gen.go` (marked `linguist-generated` in `.gitattributes`); call `GetSpec()`, not deprecated `GetSwagger()`.
+- `task generate` must run from the repo root: oapi-codegen resolves `output` against the process cwd, and `-o` is ignored when the config sets `output`.
+- The SPA catch-all `router.Handle("/*", …)` is registered last, so any new non-API route must go before it.
+
+## Frontend
+
+- Tasks live in `frontend/Taskfile.yaml`, included as `fe:` with `dir: ./frontend`. `frontend/package.json` has no `scripts`: the Taskfile calls `bunx vp …` directly.
+- Toolchain is Vite+ (`vite-plus`): `vp check` = Oxfmt format check + Oxlint + type check, `vp build` = Vite/Rolldown. `fe:build` also runs `bunx tsc`, because `vp build` alone does not type check.
+- `frontend/dist/.gitkeep` is committed because `//go:embed all:dist` needs the directory to exist; the build output is gitignored.
 
 ## Toolchain quirks
 
-- golangci-lint and gofumpt are `tool` directives in go.mod, run with `go tool <name>`.
-- `go get -u ./...` does not bump the golangci-lint tool dependency; update it explicitly with `go get github.com/golangci/golangci-lint/v2@latest` and run `go mod tidy`.
-- Go version is pinned in three places — bump together when it changes: go.mod `go` directive, Dockerfile `FROM golang:X`, `.golangci.yaml` `run.go`. CI reads `go-version-file: go.mod`.
-- Running `go tool golangci-lint` may fail to link with cgo on new Xcode SDKs; `CGO_ENABLED=0 go tool golangci-lint run ./...` bypasses it. CI is unaffected.
-- Config is strict: revive and gocritic run with enable-all. Common failures: unused method receivers must be nameless (`func (*Worker) Run()`), `//nolint` with no space before it, error assertions in tests must use `require` not `assert`.
+- golangci-lint, oapi-codegen and gofumpt are `tool` directives in go.mod — run them with `go tool <name>`, never `go install`.
+- `go get -u ./...` does not bump the golangci-lint tool; use `go get github.com/golangci/golangci-lint/v2@latest` plus `go mod tidy`.
+- Go version is pinned in three places — bump together: go.mod `go`, Dockerfile `FROM golang:X`, `.golangci.yaml` `run.go`. CI reads `go-version-file: go.mod`.
+- Lint config is strict (revive and gocritic enable-all): line length 120, function length 50 statements, cyclomatic 12, unused method receivers must be nameless (`func (Server) GetHealth(...)`), `//nolint` takes no space after the slashes, tests use `require` for errors and `assert` only for plain value checks (testifylint).
+- `go tool golangci-lint` may fail to link with cgo on new Xcode SDKs; `CGO_ENABLED=0 go tool golangci-lint run ./...` bypasses it. CI is unaffected.
+- `go test ./...` also walks the one Go package inside `frontend/node_modules` after a bun install — harmless, it just prints as `[no test files]`.
 
 ## Worker example
 
-- `worker/` is a deletable boilerplate example, not a library: if the project needs no worker, delete `worker/` and the `worker` command in `cmd/goilerplate/main.go` (see README "Example worker").
-- In cli wiring that awaits a worker, block on the Start result channel, not `Worker.WaitUntilStopped()`: the WaitGroup counter is 0 until `Start` runs, so `Wait` can return instantly and kill the process before the worker ticks (see comment in `runWorker`).
+- The command is `worker` (`task run:worker -- --period 200ms`); replace `(*Worker).Process` with real work.
+- `Stop()` only cancels after `Start` stored `w.cancel`, and `WaitUntilStopped()` returns immediately while the WaitGroup counter is 0, so neither proves the worker started. `runWorker` in `cmd/goilerplate/main.go` waits on `WaitUntilStopped()`, so keep that trap in mind when changing the wiring.
+- `worker/` is a deletable example: delete it and the `worker` command in `cmd/goilerplate/main.go`.
+
+## Docker and CI
+
+- Final image is `gcr.io/distroless/static-debian13:nonroot` with `USER nonroot:nonroot`, so `{{.Config.User}}` is the string `nonroot:nonroot`, not a numeric UID. Keep it non-root.
+- `compose.yaml` builds `arranhs/goilerplate:latest` and binds `127.0.0.1:8080`.
+- Workflows: `pull-request.yaml` on PRs, `main.yaml` on main (lint-test, then build-push with `develop` + sha tags), `release.yaml` (tag + release, then build-push with `latest` + the new tag). `lint-test.yaml` has three jobs: `lint` (`task lint:ci`), `test` (`task test`), `frontend` (`task fe:lint:ci` then `task fe:build`).
+- `.github/dependabot.yaml` covers two ecosystems (gomod, github-actions), weekly, one grouped PR each.
 
 ## How this repo is used
 
-- "goilerplate" is renamed throughout when a project is created from it (README First Steps, via `fd` + `sd`).
-- Downstream repos pull updates via squash merge with `--allow-unrelated-histories` from a `boilerplate` remote (see README "Merge latest goilerplate changes").
-- `.github/dependabot.yaml` covers three ecosystems (gomod, github-actions, docker), all weekly and grouped into one PR per ecosystem.
+- New projects rename `goilerplate` throughout; the README First steps use `fd` + `sd`.
+- Downstream repos pull updates by squash merging a `boilerplate` remote with `--allow-unrelated-histories` (README "Update project with latest goilerplate changes"). Taking the boilerplate `go.mod` wholesale loses project dependencies — merge it instead.
+- `docs/` and `bin/` are gitignored, so specs and plans written to `docs/superpowers/` are not tracked.
