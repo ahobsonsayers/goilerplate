@@ -1,7 +1,7 @@
 // Package worker provides an example background worker, showing the
 // boilerplate for a goroutine based worker with proper synchronisation.
 //
-// Replace Worker.Run() with your own code. If your project does not need a
+// Replace Worker.Process() with your own code. If your project does not need a
 // worker, delete this package and the worker command in cmd/goilerplate.
 package worker
 

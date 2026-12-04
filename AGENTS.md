@@ -10,13 +10,13 @@ Boilerplate for starting Go projects. One module (`github.com/ahobsonsayers/goil
 - `task lint:ci` — golangci-lint without fixes, and the frontend's `task fe:lint:ci` (`bunx vp check`) does the same. CI runs these, so unformatted or unlinted code fails there instead of being rewritten.
 - `task test` — `go test ./...`; one test: `go test ./server -run TestHealth`; `task test:clean` clears the test cache first.
 - `task generate` (alias `gen`) — regenerates `server/server.gen.go`.
-- `task build` — writes `./bin/goilerplate`. The binary embeds `frontend/dist`, so run `task fe:build` first if you want the frontend in it.
-- `task run -- greet`, `task run:server`, `task run:worker -- --period 200ms`, `task build:docker`, `task run:docker`.
+- `task build` — writes `./bin/goilerplate`; it depends on `fe:build`, so the binary embeds the current `frontend/dist`.
+- `task run -- greet`, `task run:server`, `task run:worker -- --period 200ms`, `task docker:build`, `task docker:run`.
 - `task fe:dev` — Vite on :5173, proxying `/api` to :8080; run `task run:server` alongside it.
 
 ## API server
 
-- Routes mount under `/api`, so the schema path `/health` is `GET /api/health`. `server/serve.go` also sets `spec.Servers` to `/api` before request validation (oapi-codegen issue 1123); validation rejects every request without it.
+- Routes mount under `/api`, so the schema path `/health` is `GET /api/health`. `server/middleware.go` sets `spec.Servers` to `/api` before request validation (oapi-codegen issue 1123); validation rejects every request without it.
 - Adding an endpoint: edit `schema/openapi.yaml` → `task generate` → implement the method on `Server` in `server/server.go`. It is a strict server, so every generated operation must be implemented.
 - Never edit `server/server.gen.go` (marked `linguist-generated` in `.gitattributes`); call `GetSpec()`, not deprecated `GetSwagger()`.
 - `task generate` must run from the repo root: oapi-codegen resolves `output` against the process cwd, and `-o` is ignored when the config sets `output`.
@@ -40,18 +40,18 @@ Boilerplate for starting Go projects. One module (`github.com/ahobsonsayers/goil
 ## Worker example
 
 - The command is `worker` (`task run:worker -- --period 200ms`); replace `(*Worker).Process` with real work.
-- `Stop()` only cancels after `Start` stored `w.cancel`, and `WaitUntilStopped()` returns immediately while the WaitGroup counter is 0, so neither proves the worker started. `runWorker` in `cmd/goilerplate/main.go` waits on `WaitUntilStopped()`, so keep that trap in mind when changing the wiring.
+- `Stop()` only cancels after `Start` stored `w.cancel`, and `WaitUntilStopped()` returns immediately while the WaitGroup counter is 0, so neither proves the worker started. `runWorker` avoids both: it uses `signal.NotifyContext` and blocks on `w.Start(ctx)`, so a signal cancels the context and `Start` returns.
 - `worker/` is a deletable example: delete it and the `worker` command in `cmd/goilerplate/main.go`.
 
 ## Docker and CI
 
 - Final image is `gcr.io/distroless/static-debian13:nonroot` with `USER nonroot:nonroot`, so `{{.Config.User}}` is the string `nonroot:nonroot`, not a numeric UID. Keep it non-root.
-- `compose.yaml` builds `arranhs/goilerplate:latest` and binds `127.0.0.1:8080`.
+- `compose.yaml` runs `arranhs/goilerplate:latest` and binds `127.0.0.1:8080`.
 - Workflows: `pull-request.yaml` on PRs, `main.yaml` on main (lint-test, then build-push with `develop` + sha tags), `release.yaml` (tag + release, then build-push with `latest` + the new tag). `lint-test.yaml` has three jobs: `lint` (`task lint:ci`), `test` (`task test`), `frontend` (`task fe:lint:ci` then `task fe:build`).
 - `.github/dependabot.yaml` covers two ecosystems (gomod, github-actions), weekly, one grouped PR each.
 
 ## How this repo is used
 
-- New projects rename `goilerplate` throughout; the README First steps use `fd` + `sd`.
-- Downstream repos pull updates by squash merging a `boilerplate` remote with `--allow-unrelated-histories` (README "Update project with latest goilerplate changes"). Taking the boilerplate `go.mod` wholesale loses project dependencies — merge it instead.
-- `docs/` and `bin/` are gitignored, so specs and plans written to `docs/superpowers/` are not tracked.
+- New projects rename `goilerplate` throughout; the README First steps use `git grep` + `sed`.
+- Downstream repos pull updates by squash merging a `boilerplate` remote with `--allow-unrelated-histories` (README "Update a project with the latest boilerplate changes"). Taking the boilerplate `go.mod` wholesale loses project dependencies — merge it instead.
+- `docs/`, `scratch/` and `bin/` are gitignored, so specs and plans written to `docs/superpowers/` are not tracked.

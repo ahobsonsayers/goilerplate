@@ -8,6 +8,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestConfigDefaultsPort(t *testing.T) {
+	config := Config{}.withDefaults()
+	require.Equal(t, DefaultPort, config.Port)
+
+	config = Config{Port: 9000}.withDefaults()
+	require.Equal(t, 9000, config.Port)
+}
+
 func TestHealth(t *testing.T) {
 	router, err := newRouter()
 	require.NoError(t, err)
