@@ -7,7 +7,7 @@ Boilerplate repo for new Go projects. Single module: `cmd/goilerplate` (urfave/c
 - Lint (also fixes): `task lint` — `go tool golangci-lint run --fix ./...`
 - Format: `task format` — gofumpt via `go tool`
 - Test: `task test` — `go test ./...`; one test: `go test ./server -run TestHealth`
-- Generate: `task generate` — runs `go tool oapi-codegen -config oapi.config.yaml schema/openapi.yaml` from the repo root, regenerating `server/server.gen.go`. `go generate ./...` does the same through the directive in `server/server.go`, which changes to the repo root first, because oapi-codegen resolves `output` in `oapi.config.yaml` (`./server/server.gen.go`) against the process cwd; that `sh -c` wrapper means Windows needs a POSIX shell. Never edit the generated file; use `GetSpec()`, not deprecated `GetSwagger()`.
+- Generate: `task generate` — runs `go tool oapi-codegen -config oapi.config.yaml schema/openapi.yaml` from the repo root, regenerating `server/server.gen.go`. It must run from the root because oapi-codegen resolves `output` in `oapi.config.yaml` (`./server/server.gen.go`) against the process cwd, and its `-o` flag is ignored when the config sets `output`. Never edit the generated file; use `GetSpec()`, not deprecated `GetSwagger()`.
 - Build/run: `task build` (writes `./bin/goilerplate`), `task build:docker`, `task run -- greet` (or `go run ./cmd/goilerplate ...`)
 
 ## API server
@@ -25,8 +25,8 @@ Boilerplate repo for new Go projects. Single module: `cmd/goilerplate` (urfave/c
 
 ## Worker example
 
-- The cli command is `work`, not `worker` (the README is stale on this): `go run ./cmd/goilerplate work --period 200ms`.
-- `Worker.Stop()` only cancels once `Start` has stored `w.cancel`, and `WaitUntilStopped()` returns immediately while the WaitGroup counter is still 0. In `runWorker` the signal goroutine can therefore fire before the worker starts and be a no-op; `WaitUntilStopped()` does not prove the worker ever started.
+- The cli command is `work`: `go run ./cmd/goilerplate work --period 200ms`.
+- `Worker.Stop()` only cancels once `Start` has stored `w.cancel`, and `WaitUntilStopped()` returns immediately while the WaitGroup counter is still 0, so it does not prove the worker ever started. `runWorker` avoids both: it uses `signal.NotifyContext` and blocks on `w.Start(ctx)`, so a signal cancels the context and `Start` returns.
 - `worker/` is a deletable example, not a library: delete `worker/` and the `work` command in `cmd/goilerplate/main.go`.
 
 ## Docker
@@ -36,7 +36,7 @@ Boilerplate repo for new Go projects. Single module: `cmd/goilerplate` (urfave/c
 
 ## How this repo is used
 
-- "goilerplate" is renamed throughout when a project starts from it (README First Steps, via `fd` + `sd`).
-- Downstream repos pull updates via squash merge with `--allow-unrelated-histories` from a `boilerplate` remote (README "Update project with latest goilerplate changes").
+- "goilerplate" is renamed throughout when a project starts from it (README First steps, via `git grep` + `sed`).
+- Downstream repos pull updates via squash merge with `--allow-unrelated-histories` from a `boilerplate` remote (README "Update a project with the latest boilerplate changes").
 - `.github/dependabot.yaml` covers two ecosystems only (gomod, github-actions), weekly, one grouped PR each.
 - `docs/superpowers/`, `scratch/` and `bin/` are gitignored, so specs and plans written to `docs/superpowers/specs` are not tracked.
