@@ -43,4 +43,5 @@ tasks:
       - |
         docker run --rm \
           --name goilerplate \
-          goilerplate
+          -p 8080:8080 \
+          goilerplate serve
