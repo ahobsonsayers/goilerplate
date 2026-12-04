@@ -53,7 +53,7 @@ tasks:
 
   run:worker:
     cmds:
-      - go run ./cmd/goilerplate worker {{.CLI_ARGS}}
+      - go run ./cmd/goilerplate work {{.CLI_ARGS}}
 
   docker:build:
     cmds:

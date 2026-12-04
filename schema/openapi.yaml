@@ -2,12 +2,8 @@
 openapi: 3.0.4
 
 info:
-  title: Goilerplate API
+  title: goilerplate
   version: 1.0.0
-
-servers:
-  - url: http://localhost:8080
-    description: Local development server
 
 paths:
   /health:
@@ -16,7 +12,7 @@ paths:
       operationId: getHealth
       responses:
         "200":
-          description: Service is healthy
+          description: Check if the server is healthy
           content:
             application/json:
               schema:

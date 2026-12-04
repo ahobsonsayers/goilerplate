@@ -9,26 +9,37 @@ import (
 	"time"
 
 	"github.com/ahobsonsayers/goilerplate/frontend"
-	"github.com/getkin/kin-openapi/openapi3"
-	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/httplog/v2"
-
-	oapimiddleware "github.com/oapi-codegen/nethttp-middleware"
 )
 
 const (
+	DefaultPort = 8080
+
 	readHeaderTimeout = 5 * time.Second
-	shutdownTimeout   = 10 * time.Second
+	shutdownTimeout   = 5 * time.Second
 )
 
-func Start(ctx context.Context, port int) error {
+type Config struct {
+	Port int
+}
+
+func (c Config) withDefaults() Config {
+	if c.Port == 0 {
+		c.Port = DefaultPort
+	}
+
+	return c
+}
+
+func Start(ctx context.Context, config Config) error {
+	config = config.withDefaults()
+
 	router, err := newRouter()
 	if err != nil {
 		return fmt.Errorf("failed to create router: %w", err)
 	}
 
-	address := fmt.Sprintf(":%d", port)
+	address := fmt.Sprintf(":%d", config.Port)
 	httpServer := &http.Server{
 		Addr:              address,
 		Handler:           router,
@@ -75,47 +86,9 @@ func newRouter() (http.Handler, error) {
 	router.Use(createLoggerMiddleware())
 	router.Mount("/api", apiHandler)
 
-	// Add FE
 	frontendFs := frontend.DistFS()
 	frontendHandler := http.FileServer(http.FS(frontendFs))
 	router.Handle("/*", frontendHandler)
 
 	return router, nil
-}
-
-func createLoggerMiddleware() func(http.Handler) http.Handler {
-	logger := httplog.NewLogger(
-		"goilerplate",
-		httplog.Options{
-			LogLevel:       slog.LevelDebug,
-			RequestHeaders: true,
-			Concise:        true,
-		},
-	)
-
-	// This middleware includes the recover middleware
-	return httplog.RequestLogger(logger)
-}
-
-func createOapiValidationMiddleware() (func(http.Handler) http.Handler, error) {
-	spec, err := GetSpec()
-	if err != nil {
-		return nil, fmt.Errorf("failed to load openapi spec: %w", err)
-	}
-
-	// Set server endpoint to the route so request validation matches the mount path.
-	// See: https://github.com/oapi-codegen/oapi-codegen/issues/1123
-	spec.Servers = openapi3.Servers{{URL: "/api"}}
-
-	return oapimiddleware.OapiRequestValidatorWithOptions(
-		spec,
-		&oapimiddleware.Options{
-			SilenceServersWarning: true,
-			Options: openapi3filter.Options{
-				AuthenticationFunc: func(_ context.Context, _ *openapi3filter.AuthenticationInput) error {
-					return nil
-				},
-			},
-		},
-	), nil
 }
