@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRootCommandRun(t *testing.T) {
 	err := rootCmd.Run(context.Background(), []string{"goilerplate"})
-	assert.NoError(t, err)
+	require.NoError(t, err)
 }

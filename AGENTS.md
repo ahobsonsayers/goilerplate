@@ -7,7 +7,7 @@ Boilerplate repo for new Go projects. Single module: `cmd/goilerplate` (urfave/c
 - Lint (also fixes): `task lint` — `go tool golangci-lint run --fix ./...`
 - Format: `task format` — gofumpt via `go tool`
 - Test: `task test` — `go test ./...`; one test: `go test ./server -run TestHealth`
-- Generate: `task generate` — `go generate ./...` regenerates `server/server.gen.go` from `schema/openapi.yaml` via the `//go:generate` directive in `server/server.go` (config `oapi.config.yaml`). Never edit the generated file; use `GetSpec()`, not deprecated `GetSwagger()`.
+- Generate: `task generate` — runs `go tool oapi-codegen -config oapi.config.yaml schema/openapi.yaml` from the repo root, regenerating `server/server.gen.go`. `go generate ./...` does the same through the directive in `server/server.go`, which changes to the repo root first, because oapi-codegen resolves `output` in `oapi.config.yaml` (`./server/server.gen.go`) against the process cwd; that `sh -c` wrapper means Windows needs a POSIX shell. Never edit the generated file; use `GetSpec()`, not deprecated `GetSwagger()`.
 - Build/run: `task build` (writes `./bin/goilerplate`), `task build:docker`, `task run -- greet` (or `go run ./cmd/goilerplate ...`)
 
 ## API server

@@ -2,8 +2,6 @@ package server
 
 import "context"
 
-//go:generate go tool oapi-codegen -config ../oapi.config.yaml ../schema/openapi.yaml
-
 type Server struct{}
 
 var _ StrictServerInterface = Server{}
