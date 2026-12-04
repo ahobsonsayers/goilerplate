@@ -27,14 +27,15 @@ vendor/
 # -------------------
 
 # Ignore certain directories
-build/
 bin/
+build/
+docs/superpowers
 scratch/
 
 # Ignore certain files
-*.DS_Store
 .~lock*
 .env
 .secrets
+*.DS_Store
 *.secrets
 scratch*
