@@ -12,6 +12,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/ahobsonsayers/goilerplate/server"
 	"github.com/ahobsonsayers/goilerplate/worker"
 )
 
@@ -43,8 +44,20 @@ var rootCmd = &cli.Command{
 			Action: greet,
 		},
 		{
-			Name:  "worker",
-			Usage: "run the example worker until interrupted",
+			Name:  "serve",
+			Usage: "run the api server until interrupted",
+			Flags: []cli.Flag{
+				&cli.IntFlag{
+					Name:  "port",
+					Value: 8080,
+					Usage: "port to listen on",
+				},
+			},
+			Action: serve,
+		},
+		{
+			Name:  "work",
+			Usage: "run the worker until interrupted",
 			Flags: []cli.Flag{
 				&cli.DurationFlag{
 					Name:  "period",
@@ -81,6 +94,14 @@ func greet(_ context.Context, cmd *cli.Command) error {
 	fmt.Println(msg)
 
 	return nil
+}
+
+func serve(ctx context.Context, cmd *cli.Command) error {
+	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	port := cmd.Int("port")
+	return server.Start(ctx, port)
 }
 
 func runWorker(ctx context.Context, cmd *cli.Command) error {
