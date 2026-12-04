@@ -68,7 +68,7 @@ jobs:
         run: task test
 
   frontend:
-    name: Frontend
+    name: Lint Frontend
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
