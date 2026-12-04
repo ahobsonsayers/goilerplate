@@ -56,8 +56,8 @@ var rootCmd = &cli.Command{
 			Action: serve,
 		},
 		{
-			Name:  "worker",
-			Usage: "run the example worker until interrupted",
+			Name:  "work",
+			Usage: "run the worker until interrupted",
 			Flags: []cli.Flag{
 				&cli.DurationFlag{
 					Name:  "period",
@@ -120,7 +120,6 @@ func runWorker(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	// Print worker result and error channels
 	go func() {
 		for result := range w.Results() {
 			fmt.Printf("Current Time: %v\n", result)

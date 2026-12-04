@@ -40,7 +40,7 @@ Ask your coding agent:
 
 - `greet` - a simple example cli command you can replace
 - `serve` - run the API server (see [API server](#api-server))
-- `worker` - example worker (see [Example worker](#example-worker)) - delete if your project does not need a worker
+- `work` - example worker (see [Example worker](#example-worker)) - delete if your project does not need a worker
 
 ## Development
 
@@ -113,4 +113,4 @@ task run:worker -- --period 200ms
 
 Replace `(*Worker).Process` in `worker/worker.go` with the work your project needs.
 
-If your project does not need a worker, delete `worker/` and the `worker` command in [cmd/goilerplate/main.go](cmd/goilerplate/main.go).
+If your project does not need a worker, delete `worker/` and the `work` command in [cmd/goilerplate/main.go](cmd/goilerplate/main.go).

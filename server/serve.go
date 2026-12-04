@@ -86,7 +86,6 @@ func newRouter() (http.Handler, error) {
 	router.Use(createLoggerMiddleware())
 	router.Mount("/api", apiHandler)
 
-	// Add FE
 	frontendFs := frontend.DistFS()
 	frontendHandler := http.FileServer(http.FS(frontendFs))
 	router.Handle("/*", frontendHandler)

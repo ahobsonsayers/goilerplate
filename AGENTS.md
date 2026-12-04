@@ -39,9 +39,9 @@ Boilerplate for starting Go projects. One module (`github.com/ahobsonsayers/goil
 
 ## Worker example
 
-- The command is `worker` (`task run:worker -- --period 200ms`); replace `(*Worker).Process` with real work.
+- The command is `work` (`task run:worker -- --period 200ms`); replace `(*Worker).Process` with real work.
 - `Stop()` only cancels after `Start` stored `w.cancel`, and `WaitUntilStopped()` returns immediately while the WaitGroup counter is 0, so neither proves the worker started. `runWorker` avoids both: it uses `signal.NotifyContext` and blocks on `w.Start(ctx)`, so a signal cancels the context and `Start` returns.
-- `worker/` is a deletable example: delete it and the `worker` command in `cmd/goilerplate/main.go`.
+- `worker/` is a deletable example: delete it and the `work` command in `cmd/goilerplate/main.go`.
 
 ## Docker and CI
 
