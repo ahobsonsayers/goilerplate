@@ -49,7 +49,7 @@ var rootCmd = &cli.Command{
 			Flags: []cli.Flag{
 				&cli.IntFlag{
 					Name:  "port",
-					Value: 8080,
+					Value: server.DefaultPort,
 					Usage: "port to listen on",
 				},
 			},
@@ -100,8 +100,11 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	port := cmd.Int("port")
-	return server.Start(ctx, port)
+	return server.Start(
+		ctx, server.Config{
+			Port: cmd.Int("port"),
+		},
+	)
 }
 
 func runWorker(ctx context.Context, cmd *cli.Command) error {
