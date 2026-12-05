@@ -21,8 +21,11 @@ cd my-project
 
 read -rp "Enter project name: " PROJECT_NAME
 
+rm -rf .agents  # agent tooling is read from upstream, never copied
+
+# skip lines that carry the skill URL, so the URL survives the rename
 git grep -l --null goilerplate |
-    xargs -0 sed -i.bak "s|goilerplate|${PROJECT_NAME}|g"
+    xargs -0 sed -i.bak "/update-from-goilerplate/!s|goilerplate|${PROJECT_NAME}|g"
 
 find . -name '*.bak' -delete # Drop old files
 rm -rf .git  # drop the boilerplate history and start your own
@@ -32,9 +35,12 @@ Then run `task test` to confirm the rename did not break anything.
 
 ## Update a project with the latest boilerplate changes
 
-Ask your coding agent:
+Ask your coding agent to use the [`update-from-goilerplate`](https://github.com/ahobsonsayers/goilerplate/blob/main/.agents/skills/update-from-goilerplate/SKILL.md) skill:
 
-> Create a branch named `boilerplate-update`. Add https://github.com/ahobsonsayers/goilerplate as a git remote named `boilerplate` (skip if it already exists) and fetch it. Squash merge `boilerplate/main` into this repository with `--allow-unrelated-histories`. Conflicts will hit almost every file, because this repo renamed `goilerplate` to my project name (see the `module` line in go.mod): take the incoming boilerplate version for those files, but keep `go.mod` and `go.sum` merged so my dependencies survive alongside any new boilerplate ones, then run `go mod tidy`. Next run the rename commands from "First steps" (`git grep`/`sed`, then delete the `.bak` files), but do not clone or delete `.git`, and check with `grep -rl --exclude-dir=.git goilerplate .` that nothing is left. Run `task generate`, `task lint`, `task test` and `task build`, then commit the result. Do not push.
+```text
+Update this project with the latest template changes. Follow the skill at:
+https://github.com/ahobsonsayers/goilerplate/blob/main/.agents/skills/update-from-goilerplate/SKILL.md
+```
 
 ## Commands
 

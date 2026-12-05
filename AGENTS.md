@@ -53,5 +53,6 @@ Boilerplate for starting Go projects. One module (`github.com/ahobsonsayers/goil
 ## How this repo is used
 
 - New projects rename `goilerplate` throughout; the README First steps use `git grep` + `sed`.
-- Downstream repos pull updates by squash merging a `boilerplate` remote with `--allow-unrelated-histories` (README "Update a project with the latest boilerplate changes"). Taking the boilerplate `go.mod` wholesale loses project dependencies — merge it instead.
+- Downstream repos pull updates with the project skill at https://github.com/ahobsonsayers/goilerplate/blob/main/.agents/skills/update-from-goilerplate/SKILL.md: it syncs from the tip recorded in `.boilerplate-sync` and applies upstream changes file by file. Never squash merge `boilerplate/main` — it replaces the project's server, Docker image and CI with the template's copies, and taking `go.mod` wholesale loses project dependencies.
+- The skill is agent tooling, not project code: it is read by URL and never copied into the project, so `.agents/` is always skipped when porting. If the sync procedure changes, update the skill, README and this file together.
 - `docs/superpowers/`, `scratch/` and `bin/` are gitignored, so specs and plans written to `docs/superpowers/` are not tracked.
